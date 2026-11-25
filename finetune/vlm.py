@@ -100,6 +100,8 @@ def load_model_and_processor(config: dict[str, Any], local_rank: int):
         dtype=dtype,
         device_map={"": local_rank if cuda else "mps"},
         trust_remote_code=True,
+        # Renames checkpoint keys on load, for weights saved under another architecture's names.
+        **({"key_mapping": config["key_mapping"]} if config.get("key_mapping") else {}),
         **extra,
     )
     if config.get("model_family") == "qwen3_5":
