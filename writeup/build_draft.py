@@ -26,14 +26,14 @@ def figures() -> None:
     FIGURES.mkdir(exist_ok=True)
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9})
 
-    runs = ["01", "02", "03", "04", "05", "06", "07"]
+    runs = ["01\ninitial", "02\nsurvey", "03\nall data", "04\nolmOCR", "05\nvision", "06\nGerman LR", "07\ntruncation"]
     scores = [0.143, 0.150, 0.138, 0.129, 0.126, 0.124, 0.124]
     fig, ax = plt.subplots(figsize=(7.0, 2.25))
     ax.plot(runs, scores, marker="o", linewidth=2.2, color="#22577A")
     for x, y in zip(runs, scores):
         ax.annotate(f"{y:.3f}", (x, y), xytext=(0, 7), textcoords="offset points", ha="center", fontsize=8)
-    ax.set_xlabel("Submission")
-    ax.set_ylabel("Public CER  lower is better")
+    ax.set_xlabel("Submission and principal change")
+    ax.set_ylabel("Public macro CER (lower is better)")
     ax.set_ylim(0.118, 0.155)
     ax.grid(axis="y", color="#D9D9D9", linewidth=0.8)
     ax.spines[["top", "right"]].set_visible(False)
@@ -41,21 +41,21 @@ def figures() -> None:
     fig.savefig(FIGURES / "leaderboard_progression.png", dpi=220, bbox_inches="tight")
     plt.close(fig)
 
-    categories = ["German letters", "Survey notes", "Account books"]
-    zero = [0.215, 0.292, 0.459]
-    tuned = [0.0872, 0.077, 0.2452]
+    categories = ["German letters\n295 pages", "Survey_011\n47 pages", "Accounts g1-3\n18 pages"]
+    zero = [0.2150, 0.284, 0.2909]
+    tuned = [0.0872, 0.109, 0.2452]
     x = range(len(categories))
-    fig, ax = plt.subplots(figsize=(7.0, 2.45))
+    fig, ax = plt.subplots(figsize=(7.0, 2.65))
     width = 0.34
-    ax.bar([i - width / 2 for i in x], zero, width, label="Zero shot", color="#9DB4C0")
-    ax.bar([i + width / 2 for i in x], tuned, width, label="Selected fine tuned", color="#22577A")
+    ax.bar([i - width / 2 for i in x], zero, width, label="Matched baseline", color="#9DB4C0")
+    ax.bar([i + width / 2 for i in x], tuned, width, label="Selected model", color="#22577A")
     for i, (a, b) in enumerate(zip(zero, tuned)):
         ax.text(i - width / 2, a + 0.012, f"{a:.3f}", ha="center", fontsize=8)
         ax.text(i + width / 2, b + 0.012, f"{b:.3f}", ha="center", fontsize=8)
     ax.set_xticks(list(x), categories)
-    ax.set_ylabel("Held out CER  lower is better")
-    ax.set_ylim(0, 0.52)
-    ax.legend(frameon=False, ncol=2, loc="upper left")
+    ax.set_ylabel("Held-out CER (lower is better)")
+    ax.set_ylim(0, 0.36)
+    ax.legend(frameon=False, ncol=2, loc="lower center", bbox_to_anchor=(0.5, 1.02))
     ax.grid(axis="y", color="#D9D9D9", linewidth=0.8)
     ax.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()
@@ -125,6 +125,12 @@ def build() -> None:
         style.paragraph_format.space_before = Pt(before)
         style.paragraph_format.space_after = Pt(after)
         style.paragraph_format.keep_with_next = True
+    title_ppr = styles["Title"]._element.get_or_add_pPr()
+    title_border = OxmlElement("w:pBdr")
+    bottom = OxmlElement("w:bottom")
+    bottom.set(qn("w:val"), "nil")
+    title_border.append(bottom)
+    title_ppr.append(title_border)
     if "Figure Caption" not in styles:
         cap = styles.add_style("Figure Caption", WD_STYLE_TYPE.PARAGRAPH)
     else:
