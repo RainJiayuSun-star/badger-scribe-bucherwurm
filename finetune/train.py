@@ -224,6 +224,13 @@ def evaluate(model, processor, rows: list[dict[str, str]], device, config: dict[
     model.eval()
     preds, decode_info = generate_texts(model, processor, rows, device, int(config.get("eval_max_new_tokens", 2048)), config, on_page)
     write_predictions(output, rows, preds)
+    result = score_predictions(rows, preds, decode_info, metric, output.with_name(output.stem + "-scores.csv"))
+    model.train()
+    return result
+
+
+def score_predictions(rows: list[dict[str, str]], preds: list[str], decode_info: list[dict[str, int]], metric, scores_path: Path) -> dict[str, float]:
+    """Fold metrics for decoded rows; writes the per-page scores CSV. finetune.screen_base reuses it."""
     by_category: dict[str, list[float]] = defaultdict(list)
     wers: dict[str, list[float]] = defaultdict(list)
     ratios: list[float] = []
@@ -250,11 +257,10 @@ def evaluate(model, processor, rows: list[dict[str, str]], device, config: dict[
     result["val_retries_used"] = float(sum(bool(info["retry_used"]) for info in decode_info))
     for category, values in by_category.items():
         result[f"val_cer_{category}"] = float(np.mean(values))
-    with output.with_name(output.stem + "-scores.csv").open("w", newline="", encoding="utf-8") as handle:
+    with scores_path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(page_scores[0]))
         writer.writeheader()
         writer.writerows(page_scores)
-    model.train()
     return result
 
 
