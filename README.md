@@ -8,6 +8,44 @@ Team Bücherwurm's entry for [Kaggle Badger Scribe](https://www.kaggle.com/compe
 - **Operations dashboard:** [ops_dashboard/README.md](ops_dashboard/README.md)
 - **Approaches and metrics:** [design.md](design.md), [measurements.md](measurements.md), [results/](results/)
 
+## Quick setup
+
+**On your laptop.** Clone the team repo and run these checks with Python 3.13.
+They use only the standard library and need no dataset or GPU.
+
+```bash
+git clone https://github.com/RainJiayuSun-star/badger-scribe-bucherwurm.git
+cd badger-scribe-bucherwurm
+python3 -m unittest benchmark.tests.test_make_solutions pipeline.tests.test_outputs
+```
+
+Start from `origin/main` for general changes. Use `origin/ian/overfit-tests`
+for tasks that need Qwen3.8-27B, Kurrent Transcriber, or the preserved account
+folds. Create your own branch following [CONTRIBUTING.md](CONTRIBUTING.md).
+
+**On a Linux NVIDIA GPU host.** Open the same checkout and install the locked
+environment with `uv`. For recent account work, ask the team for the November 20
+data release (`badger-scribe-data-1120`) and the original fold manifest and
+resolved config. Set `BADGER_SCRIBE_DATA` to the folder containing `train.csv`,
+`metric.py`, and `images/`. Keep the dataset and run outputs outside Git.
+
+```bash
+nvidia-smi
+uv sync --locked --extra cuda --extra finetune
+export BADGER_SCRIBE_DATA=/path/to/badger-scribe-data-1120
+uv run --no-sync python -m finetune.folds --out-dir runs/setup-folds
+uv run --no-sync accelerate launch --num_processes 1 --mixed_precision no -m finetune.train \
+  --config finetune/configs/churro-3b-bf16.yaml --fold runs/setup-folds/kade_112.json \
+  --max-steps 2 --no-wandb --run-id setup-smoke
+uv run --no-sync python -m finetune.status setup-smoke
+```
+
+The smoke test holds out one small German document and may download the pinned
+Churro weights on first use. A successful run reports `finished` and a
+development CER. It records metrics locally without a `WANDB_API_KEY`.
+Use a new run ID when repeating it. For account comparisons, use the
+original saved fold IDs. Keep agent-assisted analysis on training pages.
+
 ## Submission pipeline
 
 Each page is transcribed by a vision-language model with a LoRA adapter for its
